@@ -130,6 +130,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   midtransOrderId?: string;
   midtransTransactionId?: string;
+  notes?: string;
   createdAt: Date;
   updatedAt: Date;
   items?: OrderItem[];

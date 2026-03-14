@@ -28,18 +28,22 @@ export interface AuthSession {
 }
 
 /**
- * Simple hash function for password (use bcrypt in production)
+ * Hash password using SHA-256 with salt
  */
 export async function hashPassword(password: string): Promise<string> {
-  return crypto.createHash('sha256').update(password).digest('hex');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.createHash('sha256').update(salt + password).digest('hex');
+  return `${salt}:${hash}`;
 }
 
 /**
- * Verify password
+ * Verify password against stored hash
  */
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  const passwordHash = await hashPassword(password);
-  return passwordHash === hash;
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  const [salt, hash] = storedHash.split(':');
+  if (!salt || !hash) return false;
+  const computed = crypto.createHash('sha256').update(salt + password).digest('hex');
+  return computed === hash;
 }
 
 /**
@@ -210,9 +214,15 @@ export async function signInEmailPassword(email: string, password: string) {
 
     const user = users[0];
 
-    // For now, we'll skip password verification since we don't have password field
-    // In production, you'd add a password field to the profiles table or a separate auth table
-    // and verify it here
+    // Verify password
+    if (!user.passwordHash) {
+      return { success: false, error: 'Account has no password set. Please contact admin.' };
+    }
+
+    const passwordValid = await verifyPassword(password, user.passwordHash);
+    if (!passwordValid) {
+      return { success: false, error: 'Invalid credentials' };
+    }
 
     // Create session
     const session: AuthSession = {
@@ -261,11 +271,14 @@ export async function signUpUser(data: {
       return { success: false, error: 'Email already registered' };
     }
 
-    // Create user
+    // Hash password and create user
+    const passwordHash = await hashPassword(data.password);
+
     const newUser = await db.insert(profiles).values({
       email: data.email,
       phone: data.phone,
       name: data.name,
+      passwordHash,
       role: 'customer',
       isEmailVerified: false,
     }).returning();

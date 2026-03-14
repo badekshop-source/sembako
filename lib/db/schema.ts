@@ -70,6 +70,7 @@ export const profiles = pgTable(
     phone: text("phone"),
     name: text("name").notNull(),
     avatar: text("avatar"),
+    passwordHash: text("password_hash"),
     role: userRoleEnum("role").notNull().default("customer"),
     isEmailVerified: boolean("is_email_verified").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),

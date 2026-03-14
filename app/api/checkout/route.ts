@@ -10,10 +10,15 @@ import type { CartItem, CheckoutData } from '@/types';
 
 export async function POST(request: Request) {
   try {
-    const body: CheckoutData = await request.json();
+    const body = await request.json();
+
+    // Support both flat fields and nested customerInfo from frontend
+    const customerName = body.customerName || body.customerInfo?.name;
+    const customerEmail = body.customerEmail || body.customerInfo?.email;
+    const customerPhone = body.customerPhone || body.customerInfo?.phone;
 
     // Validate required fields
-    if (!body.customerName || !body.customerEmail || !body.customerPhone) {
+    if (!customerName || !customerEmail || !customerPhone) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -34,10 +39,10 @@ export async function POST(request: Request) {
     const newOrder = await db.insert(orders).values({
       orderNumber,
       userId: null, // Will be set if user is logged in
-      customerName: body.customerName,
-      customerEmail: body.customerEmail,
-      customerPhone: body.customerPhone,
-      deliveryAddress: body.deliveryAddress?.address,
+      customerName,
+      customerEmail,
+      customerPhone,
+      deliveryAddress: body.deliveryAddress?.address || body.deliveryAddress,
       deliveryType: body.deliveryType,
       deliveryCost: body.deliveryCost,
       subtotal: body.subtotal,

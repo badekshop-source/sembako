@@ -45,21 +45,21 @@ export async function createOrderInDb(orderData: {
   // Insert ke database
   const [newOrder] = await db.insert(orders).values({
     orderNumber,
-    userId: null, // Akan diisi jika user login
-    customerName,
-    customerEmail,
-    customerPhone,
-    deliveryType,
-    deliveryAddress,
-    subtotal,
-    deliveryCost,
-    total,
-    status: 'paid', // Langsung dianggap lunas di mode test
-    paymentMethod,
+    userId: null,
+    customerName: orderData.customerName,
+    customerEmail: orderData.customerEmail,
+    customerPhone: orderData.customerPhone,
+    deliveryType: orderData.deliveryType,
+    deliveryAddress: orderData.deliveryAddress,
+    subtotal: orderData.subtotal,
+    deliveryCost: orderData.deliveryCost,
+    total: orderData.total,
+    status: 'paid',
+    paymentMethod: orderData.paymentMethod,
     paymentStatus: 'paid',
-  });
+  }).returning();
 
-  return newOrder[0];
+  return newOrder;
 }
 
 /**
@@ -78,17 +78,17 @@ export async function updateOrderStatus(orderId: string) {
  */
 export async function getOrderStatus(orderId: string): Promise<'paid' | 'pending' | 'not_found'> {
   try {
-    const [order] = await db
+    const result = await db
       .select()
       .from(orders)
       .where(eq(orders.id, orderId))
       .limit(1);
 
-    if (!order[0]) {
+    if (result.length === 0) {
       return 'not_found';
     }
 
-    return order[0].status as any;
+    return result[0].status as any;
   } catch (error) {
     console.error('Error getting order status:', error);
     return 'pending';
@@ -98,7 +98,7 @@ export async function getOrderStatus(orderId: string): Promise<'paid' | 'pending
 /**
  * Hitung total pembayaran
  */
-export function calculateTotal(items: CartItem[], deliveryType: 'delivery' | 'pickup'): {
+export function calculateTotal(items: CartItem[], deliveryType: 'delivery' | 'pickup'): number {
   const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
 
   // Biaya pengiriman (simulasi - dalam mode test gratis)
