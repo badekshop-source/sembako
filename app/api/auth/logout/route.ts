@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { signOutUser } from '@/lib/auth/auth-helpers';
+import { NextResponse } from "next/server";
+import { signOutUser } from "@/lib/auth/auth-helpers";
 
 /**
  * Logout endpoint
@@ -14,10 +14,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Logout error:', error);
-    return NextResponse.json(
-      { error: 'Logout failed' },
-      { status: 500 }
-    );
+    console.error("Logout error:", error);
+    return NextResponse.json({ error: "Logout failed" }, { status: 500 });
   }
 }

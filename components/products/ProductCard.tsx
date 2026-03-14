@@ -1,17 +1,20 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { ShoppingCart, Plus, Star } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useCart } from '@/hooks/useCart';
-import { useAuth } from '@/hooks/useAuth';
-import { calculatePriceDetails, formatPrice } from '@/lib/pricing/calculate-price';
-import type { Product } from '@/types';
-import { toast } from 'sonner';
+import Link from "next/link";
+import Image from "next/image";
+import { ShoppingCart, Plus, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  calculatePriceDetails,
+  formatPrice,
+} from "@/lib/pricing/calculate-price";
+import type { Product } from "@/types";
+import { toast } from "sonner";
 
 interface ProductCardProps {
   product: Product;
@@ -33,14 +36,18 @@ export function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     if (stock <= 0) {
-      toast.error('Produk stok habis');
+      toast.error("Produk stok habis");
       return;
     }
     addItem(product);
-    toast.success('Produk ditambahkan ke keranjang');
+    toast.success("Produk ditambahkan ke keranjang");
   };
 
-  const imageUrl = images?.[0] || '/placeholder-product.png';
+  const rawImage = images?.[0];
+  const imageUrl =
+    !rawImage || rawImage.startsWith("/placeholder-")
+      ? "/placeholder-product.svg"
+      : rawImage;
 
   return (
     <Link href={`/produk/${slug}`}>
@@ -51,6 +58,7 @@ export function ProductCard({
             src={imageUrl}
             alt={name}
             fill
+            unoptimized={imageUrl.endsWith(".svg")}
             className="object-cover transition-transform group-hover:scale-105"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
@@ -62,17 +70,17 @@ export function ProductCard({
                 Unggulan
               </Badge>
             )}
-            {pricing.badges.includes('promo') && (
+            {pricing.badges.includes("promo") && (
               <Badge className="bg-orange-500 hover:bg-orange-600 text-xs">
                 Promo
               </Badge>
             )}
-            {pricing.badges.includes('member') && (
+            {pricing.badges.includes("member") && (
               <Badge className="bg-green-500 hover:bg-green-600 text-xs">
                 Member {pricing.discountPercentage}% OFF
               </Badge>
             )}
-            {pricing.badges.includes('first_order') && (
+            {pricing.badges.includes("first_order") && (
               <Badge className="bg-yellow-500 hover:bg-yellow-600 text-xs">
                 First Order 5% OFF
               </Badge>
@@ -120,9 +128,7 @@ export function ProductCard({
 
           {/* Stock Info */}
           {stock <= 5 && stock > 0 && (
-            <p className="text-xs text-orange-500 mt-1">
-              Stok tersisa {stock}
-            </p>
+            <p className="text-xs text-orange-500 mt-1">Stok tersisa {stock}</p>
           )}
 
           {/* Rating (if available) */}

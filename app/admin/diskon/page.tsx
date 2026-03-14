@@ -1,19 +1,18 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from "react";
 import {
   Plus,
-  MoreVertical,
   Edit2,
   Trash2,
   Copy,
-  Eye,
-  EyeOff,
   Calendar,
   Tag,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+  Loader2,
+  Ticket,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -21,90 +20,320 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
 
-const mockDiscounts = [
-  {
-    id: '1',
-    code: 'SEMBAKO10',
-    type: 'percentage' as const,
-    value: 10,
-    minOrderAmount: 100000,
-    maxDiscountAmount: 20000,
-    usageLimit: 1000,
-    usedCount: 342,
-    validFrom: '2024-01-01',
-    validTo: '2024-12-31',
-    isActive: true,
-    description: 'Diskon 10% untuk pembelian minimal Rp 100.000',
-  },
-  {
-    id: '2',
-    code: 'FREESHIP',
-    type: 'fixed' as const,
-    value: 15000,
-    minOrderAmount: 150000,
-    usageLimit: 500,
-    usedCount: 189,
-    validFrom: '2024-01-15',
-    validTo: '2024-06-30',
-    isActive: true,
-    description: 'Gratis ongkir Rp 15.000 untuk pembelian minimal Rp 150.000',
-  },
-  {
-    id: '3',
-    code: 'NEWUSER',
-    type: 'fixed' as const,
-    value: 25000,
-    minOrderAmount: 50000,
-    usageLimit: 1000,
-    usedCount: 578,
-    validFrom: '2024-01-01',
-    validTo: '2024-12-31',
-    isActive: true,
-    description: 'Diskon Rp 25.000 untuk pengguna baru',
-  },
-  {
-    id: '4',
-    code: 'FLASHSALE',
-    type: 'percentage' as const,
-    value: 20,
-    minOrderAmount: 200000,
-    maxDiscountAmount: 50000,
-    usageLimit: 200,
-    usedCount: 0,
-    validFrom: '2024-03-15',
-    validTo: '2024-03-31',
-    isActive: true,
-    description: 'Flash sale - diskon 20% untuk pembelian minimal Rp 200.000',
-  },
-];
+interface Discount {
+  id: string;
+  code: string;
+  type: "percentage" | "fixed";
+  value: number;
+  minOrderAmount: number | null;
+  maxDiscountAmount: number | null;
+  usageLimit: number | null;
+  usedCount: number;
+  validFrom: string;
+  validTo: string;
+  isActive: boolean;
+  description: string | null;
+}
+
+const emptyForm = {
+  code: "",
+  type: "percentage" as "percentage" | "fixed",
+  value: 0,
+  minOrderAmount: 0,
+  maxDiscountAmount: 0,
+  usageLimit: 0,
+  validFrom: "",
+  validTo: "",
+  isActive: true,
+  description: "",
+};
 
 export default function AdminDiscountsPage() {
+  const [discounts, setDiscounts] = useState<Discount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const copyToClipboard = async (code: string) => {
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedDiscount, setSelectedDiscount] = useState<Discount | null>(
+    null,
+  );
+  const [form, setForm] = useState(emptyForm);
+
+  const fetchDiscounts = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode(null), 2000);
-    } catch (error) {
-      console.error('Failed to copy:', error);
+      setLoading(true);
+      const res = await fetch("/api/admin/discounts");
+      const data = await res.json();
+      if (res.ok) setDiscounts(data.discounts);
+    } catch {
+      toast.error("Gagal memuat diskon");
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchDiscounts();
+  }, [fetchDiscounts]);
+
+  const copyToClipboard = async (code: string) => {
+    await navigator.clipboard.writeText(code);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2000);
   };
+
+  function formatDate(d: string) {
+    if (!d) return "";
+    return new Date(d).toISOString().split("T")[0];
+  }
+
+  function openAdd() {
+    setForm(emptyForm);
+    setShowAddDialog(true);
+  }
+
+  function openEdit(d: Discount) {
+    setSelectedDiscount(d);
+    setForm({
+      code: d.code,
+      type: d.type,
+      value: d.value,
+      minOrderAmount: d.minOrderAmount || 0,
+      maxDiscountAmount: d.maxDiscountAmount || 0,
+      usageLimit: d.usageLimit || 0,
+      validFrom: formatDate(d.validFrom),
+      validTo: formatDate(d.validTo),
+      isActive: d.isActive,
+      description: d.description || "",
+    });
+    setShowEditDialog(true);
+  }
+
+  function openDelete(d: Discount) {
+    setSelectedDiscount(d);
+    setShowDeleteDialog(true);
+  }
+
+  async function handleCreate() {
+    if (!form.code || !form.value || !form.validFrom || !form.validTo) {
+      toast.error("Kode, nilai, tanggal mulai dan berakhir wajib diisi");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/discounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          minOrderAmount: form.minOrderAmount || null,
+          maxDiscountAmount: form.maxDiscountAmount || null,
+          usageLimit: form.usageLimit || null,
+        }),
+      });
+      if (res.ok) {
+        toast.success("Diskon berhasil dibuat");
+        setShowAddDialog(false);
+        fetchDiscounts();
+      } else {
+        const err = await res.json();
+        toast.error(err.error || "Gagal membuat diskon");
+      }
+    } catch {
+      toast.error("Gagal membuat diskon");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUpdate() {
+    if (!selectedDiscount) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/discounts/${selectedDiscount.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          minOrderAmount: form.minOrderAmount || null,
+          maxDiscountAmount: form.maxDiscountAmount || null,
+          usageLimit: form.usageLimit || null,
+        }),
+      });
+      if (res.ok) {
+        toast.success("Diskon berhasil diperbarui");
+        setShowEditDialog(false);
+        fetchDiscounts();
+      } else {
+        toast.error("Gagal memperbarui diskon");
+      }
+    } catch {
+      toast.error("Gagal memperbarui diskon");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!selectedDiscount) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/discounts/${selectedDiscount.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast.success("Diskon berhasil dihapus");
+        setShowDeleteDialog(false);
+        fetchDiscounts();
+      } else {
+        toast.error("Gagal menghapus diskon");
+      }
+    } catch {
+      toast.error("Gagal menghapus diskon");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const discountForm = (
+    <div className="grid gap-4 max-h-[60vh] overflow-y-auto pr-1">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label>Kode Diskon *</Label>
+          <Input
+            value={form.code}
+            onChange={(e) =>
+              setForm({ ...form, code: e.target.value.toUpperCase() })
+            }
+            placeholder="DISKON10"
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Tipe *</Label>
+          <select
+            value={form.type}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                type: e.target.value as "percentage" | "fixed",
+              })
+            }
+            className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+          >
+            <option value="percentage">Persentase (%)</option>
+            <option value="fixed">Nominal (Rp)</option>
+          </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label>Nilai {form.type === "percentage" ? "(%)" : "(Rp)"} *</Label>
+          <Input
+            type="number"
+            value={form.value}
+            onChange={(e) =>
+              setForm({ ...form, value: parseInt(e.target.value) || 0 })
+            }
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Min. Order (Rp)</Label>
+          <Input
+            type="number"
+            value={form.minOrderAmount}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                minOrderAmount: parseInt(e.target.value) || 0,
+              })
+            }
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label>Max. Diskon (Rp)</Label>
+          <Input
+            type="number"
+            value={form.maxDiscountAmount}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                maxDiscountAmount: parseInt(e.target.value) || 0,
+              })
+            }
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Batas Penggunaan</Label>
+          <Input
+            type="number"
+            value={form.usageLimit}
+            onChange={(e) =>
+              setForm({ ...form, usageLimit: parseInt(e.target.value) || 0 })
+            }
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label>Berlaku Dari *</Label>
+          <Input
+            type="date"
+            value={form.validFrom}
+            onChange={(e) => setForm({ ...form, validFrom: e.target.value })}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label>Berlaku Sampai *</Label>
+          <Input
+            type="date"
+            value={form.validTo}
+            onChange={(e) => setForm({ ...form, validTo: e.target.value })}
+          />
+        </div>
+      </div>
+      <div className="grid gap-2">
+        <Label>Deskripsi</Label>
+        <Textarea
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder="Deskripsi diskon..."
+          rows={2}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <Switch
+          checked={form.isActive}
+          onCheckedChange={(val) => setForm({ ...form, isActive: val })}
+        />
+        <Label>Aktif</Label>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Kupon & Diskon</h1>
@@ -112,115 +341,193 @@ export default function AdminDiscountsPage() {
             Kelola kode diskon dan promosi untuk pelanggan.
           </p>
         </div>
-        <Button>
+        <Button onClick={openAdd}>
           <Plus className="mr-2 h-4 w-4" />
           Buat Diskon Baru
         </Button>
       </div>
 
-      {/* Discounts Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Kode</TableHead>
-                <TableHead>Tipe</TableHead>
-                <TableHead>Nilai</TableHead>
-                <TableHead>Minimal Order</TableHead>
-                <TableHead>Validitas</TableHead>
-                <TableHead>Penggunaan</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mockDiscounts.map((discount) => (
-                <TableRow key={discount.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="font-mono">
-                        {discount.code}
-                      </Badge>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => copyToClipboard(discount.code)}
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : discounts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Ticket className="h-12 w-12 mb-3" />
+              <p className="text-lg font-medium">Belum ada diskon</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Kode</TableHead>
+                  <TableHead>Tipe</TableHead>
+                  <TableHead>Min. Order</TableHead>
+                  <TableHead>Validitas</TableHead>
+                  <TableHead>Penggunaan</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {discounts.map((d) => (
+                  <TableRow key={d.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="font-mono">
+                          {d.code}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => copyToClipboard(d.code)}
+                        >
+                          <Copy
+                            className={`h-3 w-3 ${copiedCode === d.code ? "text-green-600" : ""}`}
+                          />
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          d.type === "percentage" ? "default" : "secondary"
+                        }
                       >
-                        {copiedCode === discount.code ? (
-                          <Eye className="h-3 w-3" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={discount.type === 'percentage' ? 'default' : 'secondary'}>
-                      {discount.type === 'percentage' ? `${discount.value}%` : `Rp ${discount.value.toLocaleString()}`}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {discount.type === 'percentage' && discount.maxDiscountAmount && (
-                      <span className="text-xs text-muted-foreground">
-                        Max. Rp {discount.maxDiscountAmount.toLocaleString()}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    Rp {discount.minOrderAmount?.toLocaleString() || '-'}
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
+                        {d.type === "percentage"
+                          ? `${d.value}%`
+                          : `Rp ${d.value.toLocaleString("id-ID")}`}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      Rp {(d.minOrderAmount || 0).toLocaleString("id-ID")}
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-1 text-sm">
                         <Calendar className="h-3 w-3 text-muted-foreground" />
-                        <span>
-                          {discount.validFrom} - {discount.validTo}
-                        </span>
+                        {formatDate(d.validFrom)} - {formatDate(d.validTo)}
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Tag className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-sm">
-                          {discount.usedCount} / {discount.usageLimit}
-                        </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Tag className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-sm">
+                            {d.usedCount} / {d.usageLimit || "∞"}
+                          </span>
+                        </div>
+                        {d.usageLimit && (
+                          <div className="w-full bg-secondary rounded-full h-2">
+                            <div
+                              className="bg-primary h-2 rounded-full"
+                              style={{
+                                width: `${Math.min((d.usedCount / d.usageLimit) * 100, 100)}%`,
+                              }}
+                            />
+                          </div>
+                        )}
                       </div>
-                      <div className="w-full bg-secondary rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full transition-all"
-                          style={{
-                            width: `${(discount.usedCount / discount.usageLimit) * 100}%`,
-                          }}
-                        />
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={d.isActive ? "default" : "secondary"}>
+                        {d.isActive ? "Aktif" : "Nonaktif"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openEdit(d)}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => openDelete(d)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={discount.isActive ? 'default' : 'secondary'}>
-                      {discount.isActive ? 'Aktif' : 'Nonaktif'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Button size="sm" variant="ghost">
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
+
+      {/* Add Dialog */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Buat Diskon Baru</DialogTitle>
+            <DialogDescription>
+              Isi form untuk membuat kode diskon baru.
+            </DialogDescription>
+          </DialogHeader>
+          {discountForm}
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Batal
+            </DialogClose>
+            <Button onClick={handleCreate} disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Simpan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Diskon</DialogTitle>
+            <DialogDescription>Perbarui informasi diskon.</DialogDescription>
+          </DialogHeader>
+          {discountForm}
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Batal
+            </DialogClose>
+            <Button onClick={handleUpdate} disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Perbarui
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Hapus Diskon</DialogTitle>
+            <DialogDescription>
+              Apakah yakin ingin menghapus kode{" "}
+              <strong>{selectedDiscount?.code}</strong>?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Batal
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={saving}
+            >
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Hapus
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
-
-

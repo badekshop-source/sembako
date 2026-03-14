@@ -1,21 +1,24 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { X, ShoppingCart, Star } from 'lucide-react';
+import { useState } from "react";
+import Image from "next/image";
+import { X, ShoppingCart, Star } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useCart } from '@/hooks/useCart';
-import { useAuth } from '@/hooks/useAuth';
-import { calculatePriceDetails, formatPrice } from '@/lib/pricing/calculate-price';
-import type { Product } from '@/types';
-import { toast } from 'sonner';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  calculatePriceDetails,
+  formatPrice,
+} from "@/lib/pricing/calculate-price";
+import type { Product } from "@/types";
+import { toast } from "sonner";
 
 interface ProductQuickViewProps {
   product: Product | null;
@@ -36,11 +39,15 @@ export function ProductQuickView({
 
   const pricing = calculatePriceDetails(product, user);
   const { images, name, description, stock, unit } = product;
-  const imageUrl = images?.[0] || '/placeholder-product.png';
+  const rawImage = images?.[0];
+  const imageUrl =
+    !rawImage || rawImage.startsWith("/placeholder-")
+      ? "/placeholder-product.svg"
+      : rawImage;
 
   const handleAddToCart = () => {
     if (stock <= 0) {
-      toast.error('Produk stok habis');
+      toast.error("Produk stok habis");
       return;
     }
 
@@ -75,15 +82,15 @@ export function ProductQuickView({
             />
             {pricing.badges.length > 0 && (
               <div className="absolute top-4 left-4 flex flex-col gap-1">
-                {pricing.badges.includes('promo') && (
+                {pricing.badges.includes("promo") && (
                   <Badge variant="destructive">Promo</Badge>
                 )}
-                {pricing.badges.includes('member') && (
+                {pricing.badges.includes("member") && (
                   <Badge className="bg-green-500 hover:bg-green-600">
                     Member {pricing.discountPercentage}% OFF
                   </Badge>
                 )}
-                {pricing.badges.includes('first_order') && (
+                {pricing.badges.includes("first_order") && (
                   <Badge className="bg-yellow-500 hover:bg-yellow-600">
                     First Order 5% OFF
                   </Badge>
@@ -116,7 +123,9 @@ export function ProductQuickView({
                   <Star
                     key={i}
                     className={`h-4 w-4 ${
-                      i < 4 ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'
+                      i < 4
+                        ? "fill-yellow-400 text-yellow-400"
+                        : "text-muted-foreground"
                     }`}
                   />
                 ))}
@@ -124,9 +133,7 @@ export function ProductQuickView({
               <span className="text-sm text-muted-foreground">(12 ulasan)</span>
             </div>
 
-            <p className="text-muted-foreground mt-4 flex-1">
-              {description}
-            </p>
+            <p className="text-muted-foreground mt-4 flex-1">{description}</p>
 
             {/* Stock Info */}
             {stock <= 5 && stock > 0 && (
@@ -172,11 +179,7 @@ export function ProductQuickView({
             {/* Action Buttons */}
             {stock > 0 && (
               <div className="flex gap-3 mt-6">
-                <Button
-                  className="flex-1"
-                  size="lg"
-                  onClick={handleAddToCart}
-                >
+                <Button className="flex-1" size="lg" onClick={handleAddToCart}>
                   <ShoppingCart className="h-5 w-5 mr-2" />
                   Tambah ke Keranjang
                 </Button>
@@ -189,10 +192,12 @@ export function ProductQuickView({
   );
 }
 
-function Label({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <p className={className}>
-      {children}
-    </p>
-  );
+function Label({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <p className={className}>{children}</p>;
 }

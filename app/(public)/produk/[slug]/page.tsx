@@ -1,21 +1,33 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
-import Image from 'next/image';
-import Link from 'next/link';
-import { ShoppingCart, Minus, Plus, Star, Share2, Truck, Shield, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useCart } from '@/hooks/useCart';
-import { useAuth } from '@/hooks/useAuth';
-import { calculatePriceDetails, formatPrice } from '@/lib/pricing/calculate-price';
-import type { Product, Review } from '@/types';
-import { ProductCard } from '@/components/products/ProductCard';
-import { ProductGrid } from '@/components/products/ProductGrid';
-import { toast } from 'sonner';
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ShoppingCart,
+  Minus,
+  Plus,
+  Star,
+  Share2,
+  Truck,
+  Shield,
+  RefreshCw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  calculatePriceDetails,
+  formatPrice,
+} from "@/lib/pricing/calculate-price";
+import type { Product, Review } from "@/types";
+import { ProductCard } from "@/components/products/ProductCard";
+import { ProductGrid } from "@/components/products/ProductGrid";
+import { toast } from "sonner";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -38,16 +50,16 @@ export default function ProductDetailPage() {
   const fetchProduct = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/products/slug/${slug}`);
+      const response = await fetch(`/api/products/${slug}`);
       if (!response.ok) {
-        throw new Error('Product not found');
+        throw new Error("Product not found");
       }
       const data = await response.json();
       setProduct(data.product);
       setRelatedProducts(data.relatedProducts || []);
       setReviews(data.reviews || []);
     } catch (error) {
-      console.error('Failed to fetch product:', error);
+      console.error("Failed to fetch product:", error);
       setProduct(null);
     } finally {
       setIsLoading(false);
@@ -57,7 +69,7 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (!product) return;
     if (product.stock <= 0) {
-      toast.error('Produk stok habis');
+      toast.error("Produk stok habis");
       return;
     }
 
@@ -69,7 +81,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = () => {
     handleAddToCart();
-    window.location.href = '/checkout';
+    window.location.href = "/checkout";
   };
 
   const handleShare = async () => {
@@ -80,11 +92,11 @@ export default function ProductDetailPage() {
           url: window.location.href,
         });
       } catch (error) {
-        console.error('Failed to share:', error);
+        console.error("Failed to share:", error);
       }
     } else {
       navigator.clipboard.writeText(window.location.href);
-      toast.success('Link disalin ke clipboard');
+      toast.success("Link disalin ke clipboard");
     }
   };
 
@@ -118,8 +130,13 @@ export default function ProductDetailPage() {
   }
 
   const pricing = calculatePriceDetails(product, user);
-  const { images, name, description, stock, unit, category, minOrderQuantity } = product;
-  const imageUrl = images?.[selectedImageIndex] || '/placeholder-product.png';
+  const { images, name, description, stock, unit, category, minOrderQuantity } =
+    product;
+  const rawImage = images?.[selectedImageIndex];
+  const imageUrl =
+    !rawImage || rawImage.startsWith("/placeholder-")
+      ? "/placeholder-product.svg"
+      : rawImage;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -131,7 +148,9 @@ export default function ProductDetailPage() {
         <span>/</span>
         {category && (
           <>
-            <Link href={`/produk?category=${category.id}`}>{category.name}</Link>
+            <Link href={`/produk?category=${category.id}`}>
+              {category.name}
+            </Link>
             <span>/</span>
           </>
         )}
@@ -147,20 +166,21 @@ export default function ProductDetailPage() {
               src={imageUrl}
               alt={name}
               fill
+              unoptimized={imageUrl.endsWith(".svg")}
               className="object-cover"
               priority
             />
             {pricing.badges.length > 0 && (
               <div className="absolute top-4 left-4 flex flex-col gap-1">
-                {pricing.badges.includes('promo') && (
+                {pricing.badges.includes("promo") && (
                   <Badge variant="destructive">Promo</Badge>
                 )}
-                {pricing.badges.includes('member') && (
+                {pricing.badges.includes("member") && (
                   <Badge className="bg-green-500 hover:bg-green-600">
                     Member {pricing.discountPercentage}% OFF
                   </Badge>
                 )}
-                {pricing.badges.includes('first_order') && (
+                {pricing.badges.includes("first_order") && (
                   <Badge className="bg-yellow-500 hover:bg-yellow-600">
                     First Order 5% OFF
                   </Badge>
@@ -178,8 +198,8 @@ export default function ProductDetailPage() {
                   onClick={() => setSelectedImageIndex(index)}
                   className={`relative aspect-square rounded-md overflow-hidden border-2 transition-colors ${
                     selectedImageIndex === index
-                      ? 'border-primary'
-                      : 'border-transparent hover:border-muted-foreground'
+                      ? "border-primary"
+                      : "border-transparent hover:border-muted-foreground"
                   }`}
                 >
                   <Image
@@ -216,7 +236,9 @@ export default function ProductDetailPage() {
                 <Star
                   key={i}
                   className={`h-5 w-5 ${
-                    i < 4 ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'
+                    i < 4
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "text-muted-foreground"
                   }`}
                 />
               ))}
@@ -243,10 +265,10 @@ export default function ProductDetailPage() {
           <div className="flex items-center gap-2">
             <span
               className={`text-sm font-medium ${
-                stock <= 5 ? 'text-orange-500' : 'text-green-600'
+                stock <= 5 ? "text-orange-500" : "text-green-600"
               }`}
             >
-              {stock > 0 ? `Stok tersisa ${stock} ${unit}` : 'Stok Habis'}
+              {stock > 0 ? `Stok tersisa ${stock} ${unit}` : "Stok Habis"}
             </span>
             {stock <= 5 && stock > 0 && (
               <Badge variant="destructive" className="text-xs">
@@ -260,7 +282,9 @@ export default function ProductDetailPage() {
           {/* Description */}
           <div>
             <h3 className="font-semibold mb-2">Deskripsi</h3>
-            <p className="text-muted-foreground whitespace-pre-line">{description}</p>
+            <p className="text-muted-foreground whitespace-pre-line">
+              {description}
+            </p>
           </div>
 
           <Separator />
@@ -272,13 +296,17 @@ export default function ProductDetailPage() {
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center border rounded-md">
                   <button
-                    onClick={() => setQuantity(Math.max(minOrderQuantity, quantity - 1))}
+                    onClick={() =>
+                      setQuantity(Math.max(minOrderQuantity, quantity - 1))
+                    }
                     className="w-10 h-10 flex items-center justify-center hover:bg-muted transition-colors"
                     disabled={quantity <= minOrderQuantity}
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-16 text-center font-medium">{quantity}</span>
+                  <span className="w-16 text-center font-medium">
+                    {quantity}
+                  </span>
                   <button
                     onClick={() => setQuantity(Math.min(stock, quantity + 1))}
                     className="w-10 h-10 flex items-center justify-center hover:bg-muted transition-colors"
@@ -301,7 +329,12 @@ export default function ProductDetailPage() {
                 <ShoppingCart className="h-5 w-5 mr-2" />
                 Tambah ke Keranjang
               </Button>
-              <Button className="flex-1" size="lg" variant="secondary" onClick={handleBuyNow}>
+              <Button
+                className="flex-1"
+                size="lg"
+                variant="secondary"
+                onClick={handleBuyNow}
+              >
                 Beli Sekarang
               </Button>
               <Button size="lg" variant="outline" onClick={handleShare}>
@@ -374,7 +407,9 @@ export default function ProductDetailPage() {
                           <Star
                             key={i}
                             className={`h-4 w-4 ${
-                              i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'
+                              i < review.rating
+                                ? "fill-yellow-400 text-yellow-400"
+                                : "text-muted-foreground"
                             }`}
                           />
                         ))}
@@ -396,9 +431,17 @@ export default function ProductDetailPage() {
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Informasi Pengiriman</h3>
               <div className="space-y-2 text-muted-foreground">
-                <p>• Pengiriman dilakukan pada hari yang sama untuk pesanan sebelum jam 14:00</p>
-                <p>• Area pengiriman mencakup wilayah Situbondo dan sekitarnya</p>
-                <p>• Pesanan dengan nilai Rp 150.000 atau lebih mendapatkan gratis ongkir</p>
+                <p>
+                  • Pengiriman dilakukan pada hari yang sama untuk pesanan
+                  sebelum jam 14:00
+                </p>
+                <p>
+                  • Area pengiriman mencakup wilayah Situbondo dan sekitarnya
+                </p>
+                <p>
+                  • Pesanan dengan nilai Rp 150.000 atau lebih mendapatkan
+                  gratis ongkir
+                </p>
                 <p>• Opsi pengambilan di toko tersedia</p>
               </div>
             </div>

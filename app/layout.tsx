@@ -10,11 +10,21 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Pusat Sembako Situbondo - Belanja Sembako Online Mudah & Murah",
-  description: "Toko sembako online terpercaya di Situbondo. Belanja beras, minyak, gula, dan kebutuhan pokok lainnya dengan harga terjangkau. Pengiriman cepat dan aman.",
-  keywords: ["sembako", "situbondo", "belanja online", "beras", "minyak", "gula", "kebutuhan pokok"],
+  description:
+    "Toko sembako online terpercaya di Situbondo. Belanja beras, minyak, gula, dan kebutuhan pokok lainnya dengan harga terjangkau. Pengiriman cepat dan aman.",
+  keywords: [
+    "sembako",
+    "situbondo",
+    "belanja online",
+    "beras",
+    "minyak",
+    "gula",
+    "kebutuhan pokok",
+  ],
   openGraph: {
     title: "Pusat Sembako Situbondo",
-    description: "Belanja sembako online mudah, murah, dan terpercaya di Situbondo",
+    description:
+      "Belanja sembako online mudah, murah, dan terpercaya di Situbondo",
     type: "website",
     locale: "id_ID",
   },

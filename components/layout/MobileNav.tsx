@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useAuth } from '@/hooks/useAuth';
-import { useCart } from '@/hooks/useCart';
+import Link from "next/link";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/useCart";
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -13,11 +13,11 @@ interface MobileNavProps {
 }
 
 const navigation = [
-  { name: 'Beranda', href: '/' },
-  { name: 'Produk', href: '/produk' },
-  { name: 'Tentang', href: '/about' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Kontak', href: '/contact' },
+  { name: "Beranda", href: "/" },
+  { name: "Produk", href: "/produk" },
+  { name: "Tentang", href: "/about" },
+  { name: "Blog", href: "/blog" },
+  { name: "Kontak", href: "/contact" },
 ];
 
 export function MobileNav({ isOpen, onClose }: MobileNavProps) {
@@ -84,7 +84,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
               >
                 Profil
               </Link>
-              {(user?.role === 'admin' || user?.role === 'superadmin') && (
+              {(user?.role === "admin" || user?.role === "superadmin") && (
                 <Link
                   href="/admin/dashboard"
                   onClick={onClose}
@@ -97,8 +97,8 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
                 variant="ghost"
                 className="w-full justify-start mt-2 text-destructive"
                 onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' });
-                  window.location.href = '/login';
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  window.location.href = "/login";
                 }}
               >
                 Keluar

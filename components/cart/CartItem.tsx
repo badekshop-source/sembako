@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import { Minus, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useCart } from '@/hooks/useCart';
-import { formatPrice } from '@/lib/pricing/calculate-price';
-import type { CartItem } from '@/types';
+import Image from "next/image";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useCart } from "@/hooks/useCart";
+import { formatPrice } from "@/lib/pricing/calculate-price";
+import type { CartItem } from "@/types";
 
 interface CartItemProps {
   item: CartItem;
@@ -27,7 +27,11 @@ export function CartItem({ item }: CartItemProps) {
       {/* Product Image */}
       <div className="relative w-20 h-20 flex-shrink-0 bg-muted rounded-md overflow-hidden">
         <Image
-          src={item.productImage || '/placeholder-product.png'}
+          src={
+            !item.productImage || item.productImage.startsWith("/placeholder-")
+              ? "/placeholder-product.svg"
+              : item.productImage
+          }
           alt={item.productName}
           fill
           className="object-cover"
@@ -60,7 +64,9 @@ export function CartItem({ item }: CartItemProps) {
           >
             <Minus className="h-3 w-3" />
           </button>
-          <span className="w-10 text-center text-sm font-medium">{item.quantity}</span>
+          <span className="w-10 text-center text-sm font-medium">
+            {item.quantity}
+          </span>
           <button
             onClick={() => handleQuantityChange(item.quantity + 1)}
             className="w-8 h-8 flex items-center justify-center hover:bg-muted transition-colors"
@@ -69,9 +75,7 @@ export function CartItem({ item }: CartItemProps) {
           </button>
         </div>
 
-        <p className="text-sm font-semibold">
-          {formatPrice(item.totalPrice)}
-        </p>
+        <p className="text-sm font-semibold">{formatPrice(item.totalPrice)}</p>
       </div>
     </div>
   );

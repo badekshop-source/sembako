@@ -16,27 +16,46 @@ import {
   timestamp,
   index,
   unique,
-} from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 
 // ============================================================================
 // ENUMS
 // ============================================================================
 
-export const userRoleEnum = pgEnum('user_role', ['customer', 'admin', 'superadmin']);
-export const orderStatusEnum = pgEnum('order_status', ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled']);
-export const paymentStatusEnum = pgEnum('payment_status', ['pending', 'paid', 'failed', 'refunded']);
-export const deliveryTypeEnum = pgEnum('delivery_type', ['delivery', 'pickup']);
-export const blogStatusEnum = pgEnum('blog_status', ['draft', 'published']);
-export const discountTypeEnum = pgEnum('discount_type', ['percentage', 'fixed']);
-export const notificationTypeEnum = pgEnum('notification_type', [
-  'order_created',
-  'order_paid',
-  'order_shipped',
-  'order_delivered',
-  'order_cancelled',
-  'promo_update',
-  'low_stock',
+export const userRoleEnum = pgEnum("user_role", [
+  "customer",
+  "admin",
+  "superadmin",
+]);
+export const orderStatusEnum = pgEnum("order_status", [
+  "pending",
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
+export const paymentStatusEnum = pgEnum("payment_status", [
+  "pending",
+  "paid",
+  "failed",
+  "refunded",
+]);
+export const deliveryTypeEnum = pgEnum("delivery_type", ["delivery", "pickup"]);
+export const blogStatusEnum = pgEnum("blog_status", ["draft", "published"]);
+export const discountTypeEnum = pgEnum("discount_type", [
+  "percentage",
+  "fixed",
+]);
+export const notificationTypeEnum = pgEnum("notification_type", [
+  "order_created",
+  "order_paid",
+  "order_shipped",
+  "order_delivered",
+  "order_cancelled",
+  "promo_update",
+  "low_stock",
 ]);
 
 // ============================================================================
@@ -44,21 +63,21 @@ export const notificationTypeEnum = pgEnum('notification_type', [
 // ============================================================================
 
 export const profiles = pgTable(
-  'profiles',
+  "profiles",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    email: text('email').notNull().unique(),
-    phone: text('phone'),
-    name: text('name').notNull(),
-    avatar: text('avatar'),
-    role: userRoleEnum('role').notNull().default('customer'),
-    isEmailVerified: boolean('is_email_verified').notNull().default(false),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull().unique(),
+    phone: text("phone"),
+    name: text("name").notNull(),
+    avatar: text("avatar"),
+    role: userRoleEnum("role").notNull().default("customer"),
+    isEmailVerified: boolean("is_email_verified").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => ({
-    emailIdx: index('profiles_email_idx').on(table.email),
-  })
+    emailIdx: index("profiles_email_idx").on(table.email),
+  }),
 );
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
@@ -74,26 +93,26 @@ export const profilesRelations = relations(profiles, ({ many }) => ({
 // ============================================================================
 
 export const addresses = pgTable(
-  'addresses',
+  "addresses",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
       .notNull()
-      .references(() => profiles.id, { onDelete: 'cascade' }),
-    label: text('label').notNull(), // e.g., 'Rumah', 'Kantor'
-    recipientName: text('recipient_name').notNull(),
-    phone: text('phone').notNull(),
-    address: text('address').notNull(),
-    province: text('province').notNull(),
-    city: text('city').notNull(),
-    district: text('district').notNull(),
-    postalCode: text('postal_code').notNull(),
-    isDefault: boolean('is_default').notNull().default(false),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    label: text("label").notNull(), // e.g., 'Rumah', 'Kantor'
+    recipientName: text("recipient_name").notNull(),
+    phone: text("phone").notNull(),
+    address: text("address").notNull(),
+    province: text("province").notNull(),
+    city: text("city").notNull(),
+    district: text("district").notNull(),
+    postalCode: text("postal_code").notNull(),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    userIdIdx: index('addresses_user_id_idx').on(table.userId),
-  })
+    userIdIdx: index("addresses_user_id_idx").on(table.userId),
+  }),
 );
 
 export const addressesRelations = relations(addresses, ({ one }) => ({
@@ -108,23 +127,23 @@ export const addressesRelations = relations(addresses, ({ one }) => ({
 // ============================================================================
 
 export const categories = pgTable(
-  'categories',
+  "categories",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    name: text('name').notNull(),
-    slug: text('slug').notNull().unique(),
-    description: text('description'),
-    image: text('image'),
-    parentId: uuid('parent_id').references((): any => categories.id),
-    order: integer('order').notNull().default(0),
-    isActive: boolean('is_active').notNull().default(true),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description"),
+    image: text("image"),
+    parentId: uuid("parent_id").references((): any => categories.id),
+    order: integer("order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => ({
-    slugIdx: index('categories_slug_idx').on(table.slug),
-    parentIdIdx: index('categories_parent_id_idx').on(table.parentId),
-  })
+    slugIdx: index("categories_slug_idx").on(table.slug),
+    parentIdIdx: index("categories_parent_id_idx").on(table.parentId),
+  }),
 );
 
 export const categoriesRelations = relations(categories, ({ many, one }) => ({
@@ -141,40 +160,40 @@ export const categoriesRelations = relations(categories, ({ many, one }) => ({
 // ============================================================================
 
 export const products = pgTable(
-  'products',
+  "products",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    categoryId: uuid('category_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    categoryId: uuid("category_id")
       .notNull()
       .references(() => categories.id),
-    name: text('name').notNull(),
-    slug: text('slug').notNull().unique(),
-    description: text('description').notNull(),
-    price: integer('price').notNull(), // In IDR (without decimal)
-    basePrice: integer('base_price'), // In IDR
-    originalPrice: integer('original_price'), // In IDR
-    memberDiscount: integer('member_discount').default(0), // 0-100 percentage
-    isDynamicPrice: boolean('is_dynamic_price').notNull().default(false),
-    promoPrice: integer('promo_price'), // In IDR
-    promoFrom: timestamp('promo_from'),
-    promoTo: timestamp('promo_to'),
-    promoPriority: integer('promo_priority').default(0),
-    stock: integer('stock').notNull().default(0),
-    minOrderQuantity: integer('min_order_quantity').notNull().default(1),
-    unit: text('unit').notNull(), // e.g., 'kg', 'pcs', 'pack'
-    images: text('images').array(),
-    isFeatured: boolean('is_featured').notNull().default(false),
-    isActive: boolean('is_active').notNull().default(true),
-    weight: integer('weight'), // In grams
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description").notNull(),
+    price: integer("price").notNull(), // In IDR (without decimal)
+    basePrice: integer("base_price"), // In IDR
+    originalPrice: integer("original_price"), // In IDR
+    memberDiscount: integer("member_discount").default(0), // 0-100 percentage
+    isDynamicPrice: boolean("is_dynamic_price").notNull().default(false),
+    promoPrice: integer("promo_price"), // In IDR
+    promoFrom: timestamp("promo_from"),
+    promoTo: timestamp("promo_to"),
+    promoPriority: integer("promo_priority").default(0),
+    stock: integer("stock").notNull().default(0),
+    minOrderQuantity: integer("min_order_quantity").notNull().default(1),
+    unit: text("unit").notNull(), // e.g., 'kg', 'pcs', 'pack'
+    images: text("images").array(),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+    weight: integer("weight"), // In grams
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => ({
-    slugIdx: index('products_slug_idx').on(table.slug),
-    categoryIdIdx: index('products_category_id_idx').on(table.categoryId),
-    isActiveIdx: index('products_is_active_idx').on(table.isActive),
-    isFeaturedIdx: index('products_is_featured_idx').on(table.isFeatured),
-  })
+    slugIdx: index("products_slug_idx").on(table.slug),
+    categoryIdIdx: index("products_category_id_idx").on(table.categoryId),
+    isActiveIdx: index("products_is_active_idx").on(table.isActive),
+    isFeaturedIdx: index("products_is_featured_idx").on(table.isFeatured),
+  }),
 );
 
 export const productsRelations = relations(products, ({ one, many }) => ({
@@ -191,35 +210,39 @@ export const productsRelations = relations(products, ({ one, many }) => ({
 // ============================================================================
 
 export const orders = pgTable(
-  'orders',
+  "orders",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    orderNumber: text('order_number').notNull().unique(),
-    userId: uuid('user_id').references(() => profiles.id),
-    customerName: text('customer_name').notNull(),
-    customerEmail: text('customer_email').notNull(),
-    customerPhone: text('customer_phone').notNull(),
-    deliveryAddress: text('delivery_address'),
-    deliveryType: deliveryTypeEnum('delivery_type').notNull().default('delivery'),
-    deliveryCost: integer('delivery_cost').notNull().default(0),
-    subtotal: integer('subtotal').notNull(),
-    discount: integer('discount').notNull().default(0),
-    total: integer('total').notNull(),
-    status: orderStatusEnum('status').notNull().default('pending'),
-    paymentMethod: text('payment_method'),
-    paymentStatus: paymentStatusEnum('payment_status').notNull().default('pending'),
-    midtransOrderId: text('midtrans_order_id'),
-    midtransTransactionId: text('midtrans_transaction_id'),
-    notes: text('notes'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderNumber: text("order_number").notNull().unique(),
+    userId: uuid("user_id").references(() => profiles.id),
+    customerName: text("customer_name").notNull(),
+    customerEmail: text("customer_email").notNull(),
+    customerPhone: text("customer_phone").notNull(),
+    deliveryAddress: text("delivery_address"),
+    deliveryType: deliveryTypeEnum("delivery_type")
+      .notNull()
+      .default("delivery"),
+    deliveryCost: integer("delivery_cost").notNull().default(0),
+    subtotal: integer("subtotal").notNull(),
+    discount: integer("discount").notNull().default(0),
+    total: integer("total").notNull(),
+    status: orderStatusEnum("status").notNull().default("pending"),
+    paymentMethod: text("payment_method"),
+    paymentStatus: paymentStatusEnum("payment_status")
+      .notNull()
+      .default("pending"),
+    midtransOrderId: text("midtrans_order_id"),
+    midtransTransactionId: text("midtrans_transaction_id"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => ({
-    orderNumberIdx: index('orders_order_number_idx').on(table.orderNumber),
-    userIdIdx: index('orders_user_id_idx').on(table.userId),
-    statusIdx: index('orders_status_idx').on(table.status),
-    createdAtIdx: index('orders_created_at_idx').on(table.createdAt),
-  })
+    orderNumberIdx: index("orders_order_number_idx").on(table.orderNumber),
+    userIdIdx: index("orders_user_id_idx").on(table.userId),
+    statusIdx: index("orders_status_idx").on(table.status),
+    createdAtIdx: index("orders_created_at_idx").on(table.createdAt),
+  }),
 );
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({
@@ -235,25 +258,25 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
 // ============================================================================
 
 export const orderItems = pgTable(
-  'order_items',
+  "order_items",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    orderId: uuid('order_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
       .notNull()
-      .references(() => orders.id, { onDelete: 'cascade' }),
-    productId: uuid('product_id')
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
       .notNull()
       .references(() => products.id),
-    productName: text('product_name').notNull(),
-    productImage: text('product_image'),
-    price: integer('price').notNull(), // Price at time of order
-    quantity: integer('quantity').notNull(),
-    totalPrice: integer('total_price').notNull(),
+    productName: text("product_name").notNull(),
+    productImage: text("product_image"),
+    price: integer("price").notNull(), // Price at time of order
+    quantity: integer("quantity").notNull(),
+    totalPrice: integer("total_price").notNull(),
   },
   (table) => ({
-    orderIdIdx: index('order_items_order_id_idx').on(table.orderId),
-    productIdIdx: index('order_items_product_id_idx').on(table.productId),
-  })
+    orderIdIdx: index("order_items_order_id_idx").on(table.orderId),
+    productIdIdx: index("order_items_product_id_idx").on(table.productId),
+  }),
 );
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
@@ -272,26 +295,26 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
 // ============================================================================
 
 export const discounts = pgTable(
-  'discounts',
+  "discounts",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    code: text('code').notNull().unique(),
-    type: discountTypeEnum('type').notNull(),
-    value: integer('value').notNull(), // Percentage (0-100) or Fixed amount (IDR)
-    minOrderAmount: integer('min_order_amount'),
-    maxDiscountAmount: integer('max_discount_amount'),
-    usageLimit: integer('usage_limit'),
-    usedCount: integer('used_count').notNull().default(0),
-    validFrom: timestamp('valid_from').notNull(),
-    validTo: timestamp('valid_to').notNull(),
-    isActive: boolean('is_active').notNull().default(true),
-    description: text('description'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    type: discountTypeEnum("type").notNull(),
+    value: integer("value").notNull(), // Percentage (0-100) or Fixed amount (IDR)
+    minOrderAmount: integer("min_order_amount"),
+    maxDiscountAmount: integer("max_discount_amount"),
+    usageLimit: integer("usage_limit"),
+    usedCount: integer("used_count").notNull().default(0),
+    validFrom: timestamp("valid_from").notNull(),
+    validTo: timestamp("valid_to").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    description: text("description"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    codeIdx: index('discounts_code_idx').on(table.code),
-    isActiveIdx: index('discounts_is_active_idx').on(table.isActive),
-  })
+    codeIdx: index("discounts_code_idx").on(table.code),
+    isActiveIdx: index("discounts_is_active_idx").on(table.isActive),
+  }),
 );
 
 // ============================================================================
@@ -299,54 +322,57 @@ export const discounts = pgTable(
 // ============================================================================
 
 export const blogCategories = pgTable(
-  'blog_categories',
+  "blog_categories",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    name: text('name').notNull(),
-    slug: text('slug').notNull().unique(),
-    description: text('description'),
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description"),
   },
   (table) => ({
-    slugIdx: index('blog_categories_slug_idx').on(table.slug),
-  })
+    slugIdx: index("blog_categories_slug_idx").on(table.slug),
+  }),
 );
 
-export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
-  blogs: many(blogs),
-}));
+export const blogCategoriesRelations = relations(
+  blogCategories,
+  ({ many }) => ({
+    blogs: many(blogs),
+  }),
+);
 
 // ============================================================================
 // BLOGS
 // ============================================================================
 
 export const blogs = pgTable(
-  'blogs',
+  "blogs",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    title: text('title').notNull(),
-    slug: text('slug').notNull().unique(),
-    excerpt: text('excerpt').notNull(),
-    content: text('content').notNull(),
-    coverImage: text('cover_image'),
-    categoryId: uuid('category_id').references(() => blogCategories.id),
-    authorId: uuid('author_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull().unique(),
+    excerpt: text("excerpt").notNull(),
+    content: text("content").notNull(),
+    coverImage: text("cover_image"),
+    categoryId: uuid("category_id").references(() => blogCategories.id),
+    authorId: uuid("author_id")
       .notNull()
       .references(() => profiles.id),
-    status: blogStatusEnum('status').notNull().default('draft'),
-    views: integer('views').notNull().default(0),
-    publishedAt: timestamp('published_at'),
-    metaTitle: text('meta_title'),
-    metaDescription: text('meta_description'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    status: blogStatusEnum("status").notNull().default("draft"),
+    views: integer("views").notNull().default(0),
+    publishedAt: timestamp("published_at"),
+    metaTitle: text("meta_title"),
+    metaDescription: text("meta_description"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => ({
-    slugIdx: index('blogs_slug_idx').on(table.slug),
-    categoryIdIdx: index('blogs_category_id_idx').on(table.categoryId),
-    authorIdIdx: index('blogs_author_id_idx').on(table.authorId),
-    statusIdx: index('blogs_status_idx').on(table.status),
-    publishedAtIdx: index('blogs_published_at_idx').on(table.publishedAt),
-  })
+    slugIdx: index("blogs_slug_idx").on(table.slug),
+    categoryIdIdx: index("blogs_category_id_idx").on(table.categoryId),
+    authorIdIdx: index("blogs_author_id_idx").on(table.authorId),
+    statusIdx: index("blogs_status_idx").on(table.status),
+    publishedAtIdx: index("blogs_published_at_idx").on(table.publishedAt),
+  }),
 );
 
 export const blogsRelations = relations(blogs, ({ one }) => ({
@@ -365,28 +391,28 @@ export const blogsRelations = relations(blogs, ({ one }) => ({
 // ============================================================================
 
 export const reviews = pgTable(
-  'reviews',
+  "reviews",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    productId: uuid('product_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id")
       .notNull()
-      .references(() => products.id, { onDelete: 'cascade' }),
-    orderId: uuid('order_id').references(() => orders.id),
-    userId: uuid('user_id')
+      .references(() => products.id, { onDelete: "cascade" }),
+    orderId: uuid("order_id").references(() => orders.id),
+    userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id),
-    rating: integer('rating').notNull(), // 1-5
-    comment: text('comment'),
-    images: text('images').array(),
-    isVerified: boolean('is_verified').notNull().default(false), // Verified purchase
-    isVisible: boolean('is_visible').notNull().default(true),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+    rating: integer("rating").notNull(), // 1-5
+    comment: text("comment"),
+    images: text("images").array(),
+    isVerified: boolean("is_verified").notNull().default(false), // Verified purchase
+    isVisible: boolean("is_visible").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    productIdIdx: index('reviews_product_id_idx').on(table.productId),
-    userIdIdx: index('reviews_user_id_idx').on(table.userId),
-    ratingIdx: index('reviews_rating_idx').on(table.rating),
-  })
+    productIdIdx: index("reviews_product_id_idx").on(table.productId),
+    userIdIdx: index("reviews_user_id_idx").on(table.userId),
+    ratingIdx: index("reviews_rating_idx").on(table.rating),
+  }),
 );
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
@@ -409,23 +435,23 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
 // ============================================================================
 
 export const notifications = pgTable(
-  'notifications',
+  "notifications",
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
       .notNull()
-      .references(() => profiles.id, { onDelete: 'cascade' }),
-    type: notificationTypeEnum('type').notNull(),
-    title: text('title').notNull(),
-    message: text('message').notNull(),
-    isRead: boolean('is_read').notNull().default(false),
-    link: text('link'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    type: notificationTypeEnum("type").notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    isRead: boolean("is_read").notNull().default(false),
+    link: text("link"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    userIdIdx: index('notifications_user_id_idx').on(table.userId),
-    isReadIdx: index('notifications_is_read_idx').on(table.isRead),
-  })
+    userIdIdx: index("notifications_user_id_idx").on(table.userId),
+    isReadIdx: index("notifications_is_read_idx").on(table.isRead),
+  }),
 );
 
 export const notificationsRelations = relations(notifications, ({ one }) => ({
@@ -434,6 +460,17 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
     references: [profiles.id],
   }),
 }));
+
+// ============================================================================
+// STORE SETTINGS
+// ============================================================================
+
+export const storeSettings = pgTable("store_settings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // ============================================================================
 // EXPORTS
@@ -451,6 +488,7 @@ export const schema = {
   blogs,
   reviews,
   notifications,
+  storeSettings,
 };
 
 export type Schema = typeof schema;

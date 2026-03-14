@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { ShoppingCart, Search, Menu, User, Store, Bell } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Link from "next/link";
+import { ShoppingCart, Search, Menu, User, Store, Bell } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,24 +11,26 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { useAuth } from '@/hooks/useAuth';
-import { useCart } from '@/hooks/useCart';
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/useCart";
+import { useStoreInfo } from "@/hooks/useStoreInfo";
 
 const navigation = [
-  { name: 'Beranda', href: '/' },
-  { name: 'Produk', href: '/produk' },
-  { name: 'Tentang', href: '/about' },
-  { name: 'Blog', href: '/blog' },
-  { name: 'Kontak', href: '/contact' },
+  { name: "Beranda", href: "/" },
+  { name: "Produk", href: "/produk" },
+  { name: "Tentang", href: "/about" },
+  { name: "Blog", href: "/blog" },
+  { name: "Kontak", href: "/contact" },
 ];
 
 export function Header() {
   const { user, isAuthenticated } = useAuth();
   const { items } = useCart();
+  const { storeName } = useStoreInfo();
 
   const cartCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -39,7 +41,7 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center space-x-2">
             <Store className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">Sembako Situbondo</span>
+            <span className="text-xl font-bold">{storeName}</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -78,7 +80,7 @@ export function Header() {
                     variant="destructive"
                     className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
                   >
-                    {cartCount > 9 ? '9+' : cartCount}
+                    {cartCount > 9 ? "9+" : cartCount}
                   </Badge>
                 )}
               </Button>
@@ -87,7 +89,11 @@ export function Header() {
             {/* User Menu */}
             {isAuthenticated ? (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="relative" />}>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="ghost" size="icon" className="relative" />
+                  }
+                >
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.avatar} alt={user?.name} />
                     <AvatarFallback>
@@ -98,23 +104,45 @@ export function Header() {
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="flex flex-col space-y-1 px-2 py-1.5 bg-muted/50">
                     <p className="text-sm font-medium">{user?.name}</p>
-                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {user?.email}
+                    </p>
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
-                    <a href="/profile" className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md">Profil</a>
+                    <a
+                      href="/profile"
+                      className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md"
+                    >
+                      Profil
+                    </a>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <a href="/pesanan" className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md">Pesanan Saya</a>
+                    <a
+                      href="/pesanan"
+                      className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md"
+                    >
+                      Pesanan Saya
+                    </a>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <a href="/alamat" className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md">Alamat</a>
+                    <a
+                      href="/alamat"
+                      className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md"
+                    >
+                      Alamat
+                    </a>
                   </DropdownMenuItem>
-                  {(user?.role === 'admin' || user?.role === 'superadmin') && (
+                  {(user?.role === "admin" || user?.role === "superadmin") && (
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem>
-                        <a href="/admin/dashboard" className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md">Admin Dashboard</a>
+                        <a
+                          href="/admin/dashboard"
+                          className="w-full text-left hover:bg-accent px-2 py-1.5 rounded-md"
+                        >
+                          Admin Dashboard
+                        </a>
                       </DropdownMenuItem>
                     </>
                   )}
@@ -122,8 +150,8 @@ export function Header() {
                   <DropdownMenuItem
                     className="cursor-pointer text-destructive"
                     onClick={async () => {
-                      await fetch('/api/auth/logout', { method: 'POST' });
-                      window.location.href = '/login';
+                      await fetch("/api/auth/logout", { method: "POST" });
+                      window.location.href = "/login";
                     }}
                   >
                     Keluar
