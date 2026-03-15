@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CartSummary } from '@/components/cart/CartSummary';
 import { CartItem } from '@/components/cart/CartItem';
 import { DeliveryTypeSelector } from '@/components/checkout/DeliveryTypeSelector';
-import { AddressForm } from '@/components/checkout/AddressForm';
 import { PaymentMethodSelector } from '@/components/checkout/PaymentMethodSelector';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,9 +20,20 @@ import type { DeliveryType, Address } from '@/types';
 
 type CheckoutStep = 'customer' | 'delivery' | 'payment' | 'review';
 
+interface DeliveryAddress {
+  label: string;
+  recipientName: string;
+  phone: string;
+  address: string;
+  province: string;
+  city: string;
+  district: string;
+  postalCode: string;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, clearCart } = useCart();
+  const { items, clearCart, discountCode, getDiscountAmount, getDiscountedTotal } = useCart();
   const { user, isAuthenticated } = useAuth();
 
   const [step, setStep] = useState<CheckoutStep>('customer');
@@ -36,18 +46,116 @@ export default function CheckoutPage() {
   });
 
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
-  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [showNewAddressForm, setShowNewAddressForm] = useState(false);
+  const [deliveryAddress, setDeliveryAddress] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState('midtrans');
+
+  const [newAddress, setNewAddress] = useState<DeliveryAddress>({
+    label: 'Rumah',
+    recipientName: user?.name || '',
+    phone: (user as any)?.phone || '',
+    address: '',
+    province: 'Jawa Timur',
+    city: '',
+    district: '',
+    postalCode: '',
+  });
+
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [savingAddress, setSavingAddress] = useState(false);
 
   const subtotal = calculateSubtotal(items);
   const deliveryCost = calculateDeliveryCost(subtotal, deliveryType);
-  const total = Math.max(0, subtotal + deliveryCost);
+  const discountAmount = getDiscountAmount();
+  const total = Math.max(0, subtotal + deliveryCost - discountAmount);
 
   useEffect(() => {
     if (items.length === 0) {
       router.push('/produk');
     }
   }, [items.length, router]);
+
+  // Fetch saved addresses when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchAddresses();
+    }
+  }, [isAuthenticated]);
+
+  const fetchAddresses = async () => {
+    setLoadingAddresses(true);
+    try {
+      const res = await fetch('/api/addresses');
+      if (res.ok) {
+        const data = await res.json();
+        setSavedAddresses(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch addresses:', error);
+    } finally {
+      setLoadingAddresses(false);
+    }
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validate required fields
+    if (!newAddress.recipientName.trim() || !newAddress.phone.trim() ||
+        !newAddress.address.trim() || !newAddress.city.trim() ||
+        !newAddress.district.trim() || !newAddress.postalCode.trim()) {
+      alert('Mohon lengkapi semua field alamat');
+      return;
+    }
+
+    const addressStr = `${newAddress.address}, ${newAddress.district}, ${newAddress.city}, ${newAddress.province} ${newAddress.postalCode}`;
+    setDeliveryAddress(addressStr);
+
+    if (isAuthenticated) {
+      // Save to database for authenticated users
+      setSavingAddress(true);
+      try {
+        const res = await fetch('/api/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newAddress),
+        });
+        if (res.ok) {
+          setShowNewAddressForm(false);
+          fetchAddresses();
+          // Reset form
+          setNewAddress({
+            label: 'Rumah',
+            recipientName: user?.name || '',
+            phone: (user as any)?.phone || '',
+            address: '',
+            province: 'Jawa Timur',
+            city: '',
+            district: '',
+            postalCode: '',
+          });
+        } else {
+          const data = await res.json();
+          alert(data.error || 'Gagal menyimpan alamat');
+        }
+      } catch (error) {
+        console.error('Failed to save address:', error);
+        alert('Gagal menyimpan alamat');
+      } finally {
+        setSavingAddress(false);
+      }
+    } else {
+      // For guest users, just use the address directly
+      setShowNewAddressForm(false);
+    }
+  };
+
+  const handleSelectAddress = (address: Address) => {
+    setSelectedAddressId(address.id);
+    setDeliveryAddress(`${address.address}, ${address.district}, ${address.city}, ${address.province} ${address.postalCode}`);
+  };
 
   const handleCustomerNext = () => {
     if (!customerInfo.name || !customerInfo.email || !customerInfo.phone) {
@@ -58,8 +166,8 @@ export default function CheckoutPage() {
   };
 
   const handleDeliveryNext = () => {
-    if (deliveryType === 'delivery' && !selectedAddress) {
-      alert('Mohon pilih alamat pengiriman');
+    if (deliveryType === 'delivery' && !deliveryAddress) {
+      alert('Mohon pilih atau masukkan alamat pengiriman');
       return;
     }
     setStep('payment');
@@ -79,12 +187,13 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customerInfo,
           deliveryType,
-          deliveryAddress: selectedAddress,
+          deliveryAddress: deliveryType === 'delivery' ? deliveryAddress : undefined,
           paymentMethod,
           items,
           subtotal,
           deliveryCost,
           total,
+          discountCode,
         }),
       });
 
@@ -174,38 +283,46 @@ export default function CheckoutPage() {
                 <CardTitle>Informasi Pelanggan</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nama Lengkap *</Label>
-                  <Input
-                    id="name"
-                    value={customerInfo.name}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
-                    placeholder="John Doe"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={customerInfo.email}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, email: e.target.value })}
-                    placeholder="nama@email.com"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Nomor HP *</Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    value={customerInfo.phone}
-                    onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
-                    placeholder="08123456789"
-                  />
-                </div>
-                <Button onClick={handleCustomerNext} className="w-full">
-                  Lanjut
-                </Button>
+                <form onSubmit={(e) => { e.preventDefault(); handleCustomerNext(); }} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Nama Lengkap *</Label>
+                    <Input
+                      id="name"
+                      value={customerInfo.name}
+                      onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
+                      placeholder="John Doe"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email *</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={customerInfo.email}
+                      onChange={(e) => setCustomerInfo({ ...customerInfo, email: e.target.value })}
+                      placeholder="nama@email.com"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Nomor HP *</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={customerInfo.phone}
+                      onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
+                      placeholder="08123456789"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md font-medium transition-colors"
+                  >
+                    Lanjut
+                  </button>
+                </form>
               </CardContent>
             </Card>
           )}
@@ -219,19 +336,204 @@ export default function CheckoutPage() {
                 deliveryCost={deliveryCost}
                 isFreeShipping={subtotal >= 150000}
               />
+
               {deliveryType === 'delivery' && (
-                <AddressForm
-                  selectedAddress={selectedAddress}
-                  onAddressSelect={setSelectedAddress}
-                />
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Alamat Pengiriman</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {!showNewAddressForm && (
+                      <>
+                        {/* Saved Addresses (for authenticated users) */}
+                        {isAuthenticated && savedAddresses.length > 0 && !showNewAddressForm && (
+                          <div className="space-y-3 mb-4">
+                            {loadingAddresses ? (
+                              <div className="text-center py-4 text-muted-foreground">Memuat alamat...</div>
+                            ) : (
+                              savedAddresses.map((address) => (
+                                <div
+                                  key={address.id}
+                                  onClick={() => handleSelectAddress(address)}
+                                  className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                                    selectedAddressId === address.id
+                                      ? 'border-primary bg-primary/5'
+                                      : 'border-muted hover:border-primary/50'
+                                  }`}
+                                >
+                                  <p className="font-medium">{address.recipientName}</p>
+                                  <p className="text-sm text-muted-foreground">{address.phone}</p>
+                                  <p className="text-sm mt-1">
+                                    {address.address}, {address.district}, {address.city}, {address.province} {address.postalCode}
+                                  </p>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+
+                        {/* Selected address display */}
+                        {deliveryAddress && !showNewAddressForm && (
+                          <div className="p-4 bg-primary/5 rounded-lg mb-4">
+                            <p className="font-medium mb-1">Alamat Terpilih:</p>
+                            <p className="text-sm">{deliveryAddress}</p>
+                          </div>
+                        )}
+
+                        {/* Add New Address Button */}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => setShowNewAddressForm(true)}
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          {isAuthenticated ? 'Tambah Alamat Baru' : 'Masukkan Alamat Pengiriman'}
+                        </Button>
+                      </>
+                    )}
+
+                    {/* New Address Form */}
+                    {showNewAddressForm && (
+                      <form onSubmit={handleSaveAddress} className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="recipientName">Nama Penerima *</Label>
+                            <Input
+                              id="recipientName"
+                              type="text"
+                              value={newAddress.recipientName}
+                              onChange={(e) => setNewAddress({ ...newAddress, recipientName: e.target.value })}
+                              placeholder="Nama lengkap"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="phone">No. HP *</Label>
+                            <Input
+                              id="phone"
+                              type="tel"
+                              value={newAddress.phone}
+                              onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
+                              placeholder="08123456789"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="province">Provinsi *</Label>
+                          <select
+                            id="province"
+                            value={newAddress.province}
+                            onChange={(e) => setNewAddress({ ...newAddress, province: e.target.value })}
+                            required
+                            className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                          >
+                            <option value="Jawa Timur">Jawa Timur</option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="city">Kota/Kabupaten *</Label>
+                            <Input
+                              id="city"
+                              type="text"
+                              value={newAddress.city}
+                              onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
+                              placeholder="Situbondo"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="district">Kecamatan *</Label>
+                            <Input
+                              id="district"
+                              type="text"
+                              value={newAddress.district}
+                              onChange={(e) => setNewAddress({ ...newAddress, district: e.target.value })}
+                              placeholder="Situbondo"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="postalCode">Kode Pos *</Label>
+                          <Input
+                            id="postalCode"
+                            type="text"
+                            value={newAddress.postalCode}
+                            onChange={(e) => setNewAddress({ ...newAddress, postalCode: e.target.value })}
+                            placeholder="68312"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="address">Alamat Lengkap *</Label>
+                          <textarea
+                            id="address"
+                            value={newAddress.address}
+                            onChange={(e) => setNewAddress({ ...newAddress, address: e.target.value })}
+                            placeholder="Jl. Contoh No. 123"
+                            required
+                            rows={3}
+                            className="w-full min-h-16 px-3 py-2 rounded-md border border-input bg-background text-sm"
+                          />
+                        </div>
+
+                        <div className="flex gap-4">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() => {
+                              setShowNewAddressForm(false);
+                              if (!deliveryAddress) {
+                                setDeliveryAddress('');
+                              }
+                            }}
+                          >
+                            Batal
+                          </Button>
+                          <Button
+                            type="submit"
+                            className="flex-1"
+                            disabled={savingAddress}
+                          >
+                            {savingAddress ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Menyimpan...
+                              </>
+                            ) : (
+                              'Simpan Alamat'
+                            )}
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </CardContent>
+                </Card>
               )}
+
               <div className="flex gap-4">
-                <Button variant="outline" onClick={() => setStep('customer')}>
+                <button
+                  type="button"
+                  onClick={() => setStep('customer')}
+                  className="h-10 px-4 py-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md font-medium transition-colors"
+                >
                   Kembali
-                </Button>
-                <Button onClick={handleDeliveryNext} className="flex-1">
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeliveryNext}
+                  className="h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md font-medium transition-colors flex-1"
+                >
                   Lanjut
-                </Button>
+                </button>
               </div>
             </div>
           )}
@@ -241,12 +543,20 @@ export default function CheckoutPage() {
             <div className="space-y-6">
               <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
               <div className="flex gap-4">
-                <Button variant="outline" onClick={() => setStep('delivery')}>
+                <button
+                  type="button"
+                  onClick={() => setStep('delivery')}
+                  className="h-10 px-4 py-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md font-medium transition-colors"
+                >
                   Kembali
-                </Button>
-                <Button onClick={handlePaymentNext} className="flex-1">
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePaymentNext}
+                  className="h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md font-medium transition-colors flex-1"
+                >
                   Lanjut
-                </Button>
+                </button>
               </div>
             </div>
           )}
@@ -292,9 +602,9 @@ export default function CheckoutPage() {
                     <p className="font-medium">
                       {deliveryType === 'delivery' ? 'Antar ke Alamat' : 'Ambil di Toko'}
                     </p>
-                    {deliveryType === 'delivery' && selectedAddress && (
+                    {deliveryType === 'delivery' && deliveryAddress && (
                       <p className="text-sm text-muted-foreground mt-1">
-                        {selectedAddress.address}, {selectedAddress.district}, {selectedAddress.city}
+                        {deliveryAddress}
                       </p>
                     )}
                   </div>
@@ -308,10 +618,19 @@ export default function CheckoutPage() {
               </Card>
 
               <div className="flex gap-4">
-                <Button variant="outline" onClick={() => setStep('payment')}>
+                <button
+                  type="button"
+                  onClick={() => setStep('payment')}
+                  className="h-10 px-4 py-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground rounded-md font-medium transition-colors"
+                >
                   Kembali
-                </Button>
-                <Button onClick={handleSubmitOrder} className="flex-1" disabled={isProcessing}>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmitOrder}
+                  disabled={isProcessing}
+                  className="h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md font-medium transition-colors flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   {isProcessing ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -320,7 +639,7 @@ export default function CheckoutPage() {
                   ) : (
                     'Buat Pesanan'
                   )}
-                </Button>
+                </button>
               </div>
             </div>
           )}
@@ -332,7 +651,7 @@ export default function CheckoutPage() {
             <CartSummary
               showCheckoutButton={false}
               deliveryCost={deliveryCost}
-              discountAmount={0}
+              discountAmount={discountAmount}
             />
           </div>
         </div>

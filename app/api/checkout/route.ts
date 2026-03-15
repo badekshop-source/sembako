@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { db, orders, orderItems } from '@/lib/db/drizzle';
+import { db, orders, orderItems, addresses } from '@/lib/db/drizzle';
+import { eq } from 'drizzle-orm';
 import type { CartItem, CheckoutData } from '@/types';
 
 /**
@@ -35,22 +36,38 @@ export async function POST(request: Request) {
     // Generate order number
     const orderNumber = `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
-    // Create order
+    // Cek jika addressId dikirim dari frontend
+    let addressId = body.addressId || null;
+    let deliveryAddress = '';
+    if (addressId) {
+      // Ambil alamat dari tabel addresses
+      const addressData = await db.select().from(addresses).where(eq(addresses.id, addressId)).limit(1);
+      if (addressData.length > 0) {
+        const addr = addressData[0];
+        deliveryAddress = `${addr.address}, ${addr.district}, ${addr.city}, ${addr.province} ${addr.postalCode}`;
+      }
+    } else {
+      // fallback: gunakan string dari frontend
+      deliveryAddress = body.deliveryAddress?.address || body.deliveryAddress;
+    }
+
     const newOrder = await db.insert(orders).values({
       orderNumber,
-      userId: null, // Will be set if user is logged in
+      userId: null, // Will be set jika user login
       customerName,
       customerEmail,
       customerPhone,
-      deliveryAddress: body.deliveryAddress?.address || body.deliveryAddress,
+      deliveryAddress,
       deliveryType: body.deliveryType,
       deliveryCost: body.deliveryCost,
       subtotal: body.subtotal,
       discount: body.discount || 0,
       total: body.total,
       status: 'pending',
-      paymentMethod: 'midtrans', // Default payment method
+      paymentMethod: 'midtrans',
       paymentStatus: 'pending',
+      // Tambahkan addressId jika ingin simpan referensi
+      // addressId,
     }).returning();
 
     const order = newOrder[0];

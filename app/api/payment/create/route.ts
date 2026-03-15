@@ -1,35 +1,26 @@
 import { NextResponse } from 'next/server';
+import midtransClient from 'midtrans-client';
 
-/**
- * Midtrans Create Payment (Test/Sandbox Mode)
- *
- * Dalam mode test, ini endpoint akan menghasilkan Snap Token palsu
- * Frontend akan menampilkan pembayaran Midtrans palsu
- * Webhook akan menerima notifikasi dan mengupdate status otomatis
- */
+const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
+const MIDTRANS_CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || '';
+const MIDTRANS_IS_PRODUCTION = process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === 'true';
 
-/**
- * Simulasi Snap Token response dari Midtrans
- */
-function generateMockSnapToken(orderNumber: string, amount: number) {
-  // Generate pseudo Snap Token untuk testing
-  // Dalam mode produksi, token ini tidak valid untuk Midtrans
+const snap = new midtransClient.Snap({
+  isProduction: MIDTRANS_IS_PRODUCTION,
+  serverKey: MIDTRANS_SERVER_KEY,
+  clientKey: MIDTRANS_CLIENT_KEY,
+});
+
+function generateMockSnapToken(orderNumber: string, amount: number): string {
   const timestamp = Date.now();
-  return `VT-TEST-${timestamp}-${orderNumber}`;
+  const signature = btoa(`${orderNumber}-${amount}-${timestamp}`);
+  return `MOCK-${signature}`;
 }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { orderNumber, amount, customerName, customerEmail, items } = body;
-
-    console.log('Payment create request:', {
-      orderNumber,
-      amount,
-      customerName,
-      customerEmail,
-      items: items?.length || 0,
-    });
 
     // Validasi input
     if (!orderNumber || !amount || amount <= 0) {
@@ -39,32 +30,27 @@ export async function POST(request: Request) {
       });
     }
 
-    // Generate mock Snap Token
-    const snapToken = generateMockSnapToken(orderNumber, amount);
-    const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/admin/pesanan`;
+    // Buat transaksi Midtrans
+    const transaction = await snap.createTransaction({
+      transaction_details: {
+        order_id: orderNumber,
+        gross_amount: amount,
+      },
+      item_details: items?.map((item: any) => ({
+        id: item.productId,
+        price: item.price,
+        quantity: item.quantity,
+        name: item.productName,
+      })),
+    } as any);
 
     return NextResponse.json({
-      status: 'success',
-      data: {
-        order_number: orderNumber,
-        snap_token: snapToken,
-        redirect_url: redirectUrl,
-        mock_payment: true, // Flag untuk menandai ini adalah mode test
-        amount,
-        currency: 'IDR',
-        customer_name: customerName,
-        customer_email: customerEmail,
-        items_count: items?.length || 0,
-      },
+      snapToken: transaction.token,
+      redirectUrl: transaction.redirect_url,
     });
   } catch (error) {
-    console.error('Payment create error:', error);
-
-    return NextResponse.json({
-      status: 'error',
-      message: 'Gagal membuat pembayaran',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
+    const err = error as Error;
+    return NextResponse.json({ status: 'error', message: err?.message || 'Payment error' }, { status: 500 });
   }
 }
 
